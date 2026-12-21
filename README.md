@@ -1,68 +1,62 @@
 # Patota API
 
-API REST modular para o ecossistema Patota, centralizando patotas, jogadores, eventos e torneios.
+A modular REST API for managing sports groups, players, events and tournaments.
 
-## Visão geral
+## Overview
 
-Este backend organiza os domínios principais da aplicação Patota em módulos independentes. A estrutura favorece evolução incremental, separação de responsabilidades e integração com diferentes clientes, como aplicações web e mobile.
+The API gives clients such as [Patota Web](https://github.com/andredalsochio/sistema-de-patota) a common way to work with sports data. Each domain has its own NestJS module so developers can extend business rules and endpoints independently.
 
-## Destaques
+## Features
 
-- Módulos separados para patotas, jogadores, eventos e torneios.
-- Persistência de dados com MongoDB e Mongoose.
-- Configuração por ambiente e suporte a CORS.
-- Estrutura preparada para evolução de regras e endpoints.
-- Testes unitários e de integração com Jest e Supertest.
-- `docker-compose.yml` incluído para apoiar o ambiente local.
+- Separate modules for groups, players, events and tournaments
+- MongoDB persistence through Mongoose
+- Environment-specific configuration and CORS support
+- Unit and integration tests with Jest and Supertest
+- A `docker-compose.yml` file for local development
 
-## Stack
+## Tech stack
 
-- NestJS 11
-- TypeScript
-- Node.js
-- MongoDB
-- Mongoose
-- Jest e Supertest
+- Node.js, NestJS 11 and TypeScript
+- MongoDB and Mongoose
+- Jest and Supertest
 
-## Como executar
+## Getting started
+
+Set up MongoDB and configure the application’s environment variables before starting the API.
 
 ```bash
 npm install
 npm run start:dev
 ```
 
-Outros comandos úteis:
+### Other commands
 
 ```bash
-# execução padrão
+# Start the API in standard mode
 npm run start
 
-# build
+# Build and run in production mode
 npm run build
-
-# produção
 npm run start:prod
 
-# testes
+# Run unit tests, end-to-end tests and coverage checks
 npm run test
 npm run test:e2e
 npm run test:cov
 ```
 
-Antes de iniciar, configure o MongoDB e as variáveis de ambiente esperadas pela aplicação.
-
-## Estrutura
+## Project structure
 
 ```text
 src/
-├── events/        # Eventos
-├── patotas/       # Patotas
-├── players/       # Jogadores
-├── tournaments/   # Torneios
-├── app.module.ts   # Módulo raiz
-└── main.ts         # Inicialização da API
+├── events/         # Events
+├── patotas/        # Sports groups
+├── players/        # Players
+├── tournaments/    # Tournaments
+├── app.module.ts   # Root module
+└── main.ts         # API entry point
 ```
 
-## Contexto
+## Design notes
 
-Projeto público de portfólio voltado a arquitetura backend modular, modelagem de domínios e construção de APIs com NestJS.
+The backend keeps domain logic separate from the client interface so web and mobile clients can share the same business rules.
