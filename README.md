@@ -1,62 +1,133 @@
 # Patota API
 
-A modular REST API for managing sports groups, players, events and tournaments.
+A REST API for sports groups that play together regularly. It manages rosters, events, tournament fixtures and match results for [Patota Web](https://github.com/andredalsochio/sistema-de-patota).
 
-## Overview
+**NestJS 11 · TypeScript · MongoDB · Mongoose**
 
-The API gives clients such as [Patota Web](https://github.com/andredalsochio/sistema-de-patota) a common way to work with sports data. Each domain has its own NestJS module so developers can extend business rules and endpoints independently.
+## Architecture
 
-## Features
+```mermaid
+flowchart LR
+  Web[Patota Web] --> C[REST controllers]
+  C --> S[Domain services]
+  S --> M[Mongoose models]
+  M --> DB[(MongoDB)]
+```
 
-- Separate modules for groups, players, events and tournaments
-- MongoDB persistence through Mongoose
-- Environment-specific configuration and CORS support
-- Unit and integration tests with Jest and Supertest
-- A `docker-compose.yml` file for local development
+The [root module](src/app.module.ts) loads four feature modules. Each has its own controller and service. The [tournament service](src/tournaments/tournaments.service.ts) generates fixtures from the number of teams. The [group service](src/patotas/patotas.service.ts) stores monthly fees as MongoDB Decimal128 values and returns numbers in its response DTO.
 
-## Tech stack
+## Tournament formats
 
-- Node.js, NestJS 11 and TypeScript
-- MongoDB and Mongoose
-- Jest and Supertest
+| Teams | Generated matches |
+| --- | --- |
+| 2 | One final |
+| 3 | Three round-robin matches |
+| 4 | Two semifinals and a final |
+| 5 or more | Each pair of teams meets once |
+
+For four teams, finishing a semifinal with a decisive score fills the corresponding slot in the final. A tied semifinal leaves that slot undecided.
 
 ## Getting started
 
-Set up MongoDB and configure the application’s environment variables before starting the API.
+Use Node.js 22.13+, npm and a local MongoDB instance. To start MongoDB with Docker Compose, run the following from the repository root.
 
 ```bash
-npm install
+docker compose up -d patota-db
+npm ci
+```
+
+Create a local `.env` file. For the [Compose service](docker-compose.yml), replace the placeholders with its local MongoDB credentials. For an existing database, use its connection string instead.
+
+```dotenv
+DB_STRING=mongodb://<username>:<password>@localhost:27017/patota?authSource=admin
+PORT=3000
+```
+
+`DB_STRING` is required. `PORT` defaults to 3000. Keep local credentials out of Git.
+
+```bash
 npm run start:dev
 ```
 
-### Other commands
+Use a local test database. The public API has no login endpoint. The web client’s regular sign-in flow requires a separate service.
+
+## Create a group and add a player
 
 ```bash
-# Start the API in standard mode
-npm run start
+BASE=http://localhost:3000
+curl -i "$BASE/patotas" -H 'Content-Type: application/json' -d '{
+  "title": "Futebol de Quinta",
+  "patotaOwner": "Bruno Lima",
+  "patotaDate": "2026-09-10T18:00:00.000Z",
+  "amountPlayers": 18,
+  "monthlyValue": 80
+}'
+```
 
-# Build and run in production mode
+The API returns `201 Created` and the new group. Copy its `id` into the next command.
+
+```bash
+GROUP_ID='<id from the response>'
+curl -i "$BASE/patotas/$GROUP_ID/players" -H 'Content-Type: application/json' -d '{"name":"Ana Silva"}'
+curl "$BASE/patotas/$GROUP_ID/players"
+```
+
+## Try a four-team tournament
+
+Use the same group ID to create a bracket with two semifinals and a final.
+
+```bash
+curl "$BASE/patotas/$GROUP_ID/tournaments" -H 'Content-Type: application/json' -d '{
+  "title": "Copa de Verão",
+  "teamNames": ["Horizonte", "Atlético", "União", "Estrela"],
+  "teams": [["Ana","Bruno"], ["Clara","Diego"], ["Elisa","Felipe"], ["Gabi","Hugo"]]
+}'
+```
+
+Copy the tournament’s `_id` and record the first semifinal.
+
+```bash
+TOURNAMENT_ID='<tournament _id>'
+curl -X PUT "$BASE/patotas/$GROUP_ID/tournaments/$TOURNAMENT_ID/matches/s1" \
+  -H 'Content-Type: application/json' \
+  -d '{"homeScore":3,"awayScore":1,"isFinished":true}'
+```
+
+In the returned `matches` array, the final’s `homeTeamIndex` should now be `0` (Horizonte).
+
+## Endpoint reference
+
+| Resource | Methods | Path |
+| --- | --- | --- |
+| Groups | GET, POST | `/patotas` |
+| One group | GET, PUT, DELETE | `/patotas/:id` |
+| Players | GET, POST | `/patotas/:patotaId/players` |
+| Remove player | DELETE | `/patotas/:patotaId/players/:playerId` |
+| Events | GET, POST | `/patotas/:patotaId/events` |
+| Remove event | DELETE | `/patotas/:patotaId/events/:eventId` |
+| Tournaments | GET, POST | `/patotas/:patotaId/tournaments` |
+| Match result | PUT | `/patotas/:patotaId/tournaments/:tournamentId/matches/:matchId` |
+
+To update a match, send `homeScore`, `awayScore` and `isFinished` in the JSON body.
+
+## Build and test
+
+```bash
 npm run build
 npm run start:prod
+```
 
-# Run unit tests, end-to-end tests and coverage checks
+Use `npm run start` for a standard start. Run Jest and Supertest against a separate test database.
+
+```bash
 npm run test
-npm run test:e2e
 npm run test:cov
+npm run test:e2e
 ```
 
-## Project structure
+The current unit test modules need provider mocks before the suites can run successfully. The [starter end-to-end test](test/app.e2e-spec.ts) still expects a greeting at `GET /`. The current controllers expose routes under `/patotas`.
 
-```text
-src/
-├── events/         # Events
-├── patotas/        # Sports groups
-├── players/        # Players
-├── tournaments/    # Tournaments
-├── app.module.ts   # Root module
-└── main.ts         # API entry point
-```
+## Next steps
 
-## Design notes
-
-The backend keeps domain logic separate from the client interface so web and mobile clients can share the same business rules.
+- Replace the starter test with a group, player and tournament lifecycle test.
+- Add an OpenAPI specification with request schemas and example responses.
