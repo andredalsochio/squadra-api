@@ -1,6 +1,6 @@
-# Patota API
+# ![](docs/squadra.svg) Squadra API
 
-A REST API for sports groups that play together regularly. It manages rosters, events, tournament fixtures and match results for [Patota Web](https://github.com/andredalsochio/sistema-de-patota).
+This REST API powers [Squadra Web](https://github.com/andredalsochio/squadra-web). It manages players and events, generates fixtures based on the number of teams and advances semifinal winners to the final in four-team tournaments.
 
 **NestJS 11 · TypeScript · MongoDB · Mongoose**
 
@@ -8,7 +8,7 @@ A REST API for sports groups that play together regularly. It manages rosters, e
 
 ```mermaid
 flowchart LR
-  Web[Patota Web] --> C[REST controllers]
+  Web[Squadra Web] --> C[REST controllers]
   C --> S[Domain services]
   S --> M[Mongoose models]
   M --> DB[(MongoDB)]
